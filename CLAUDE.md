@@ -112,10 +112,11 @@ lib/legislators.ts      district → sitting member
 lib/rate-limit.ts       Postgres-backed limiter
 lib/turnstile.ts        bot verification
 db/                     001 schema + density view, 002 rate limits,
-                        003 legislators, 004/005 consent metadata + quarantine
+                        003 legislators, 004/005 consent metadata + quarantine,
+                        006 drops the consent_events cascade + retention index
 lib/suppression.ts      small-cell suppression for anything leaving the campaign
 lib/versions.ts         form and privacy-notice versions stamped onto consent
-scripts/                migrate, rematch-districts
+scripts/                migrate, rematch-districts, purge-inactive
 docs/                   the four governing plans
 ```
 
@@ -164,10 +165,15 @@ receives and how their voice is framed to a legislator.
 - [x] QR / shareable link on the confirmation screen. `/poster` generates the
       QR from `SHARE_URL`; the confirmation screen offers the same link with a
       copy button.
-- [ ] Retention job: 24-month inactivity re-consent-or-purge (Doc 03 §6). The
-      privacy notice **no longer promises it** — describing an unbuilt process
-      was the misrepresentation risk. Restore the specific commitment when the
-      job ships, not before.
+- [ ] Retention job (Doc 03 §6): the **purge** half is built —
+      `npm run retention:purge` anonymizes supporters inactive 24+ months
+      (dry run by default; `-- --execute` to write). `last_activity_at` is
+      now stamped on every sign-up/re-sign-up (db/006 indexes it). The
+      **re-consent** half is not built: it needs its own counsel-reviewed
+      language (guardrail #2), which doesn't exist. Run the purge job on a
+      schedule (cron/GitHub Action) once someone owns that. The privacy
+      notice **still does not promise this** — only restore that commitment
+      once re-consent ships too, not before.
 - [x] SMS consent is quarantined pending the sender-of-record answer
       (docs/05 §2.4). `consent_quarantine` holds an unreleased block; release it
       only once the registered A2P brand is known to match the entity named at
@@ -177,9 +183,12 @@ receives and how their voice is framed to a legislator.
       in `lib/versions.ts` when the form or the notice changes materially.
 - [x] CSV export with `export_audit` logging (Doc 02 §5), plus a supporter list
       at `/admin/supporters`.
-- [ ] Confirm the hero photo's licensing, or replace it. It arrived with the
-      design handoff as user-supplied stock, and it sits against the design
-      brief's own "avoid stock photos of smiling children" guidance.
+- [x] Hero photo removed. `public/assets/classroom-photo.jpg` was never wired
+      into any page, carried no embedded copyright/license metadata, and its
+      provenance couldn't be verified — deleted rather than shipped unverified.
+      If a hero image is wanted later, source one with a confirmed license and
+      keep it off the design brief's "avoid stock photos of smiling children"
+      list.
 
 ## Open decisions (don't invent answers)
 
