@@ -106,8 +106,8 @@ export async function POST(req: Request) {
            first_name, last_name, email, cell_phone, other_phone,
            home_street, home_street2, home_city, home_state, home_zip,
            employer_name, employer_street, employer_city, employer_state, employer_zip,
-           role, role_other, source_center_code
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+           role, role_other, source_center_code, last_activity_at
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,now())
          ON CONFLICT (lower(email)) DO UPDATE SET
            first_name = EXCLUDED.first_name,
            last_name  = EXCLUDED.last_name,
@@ -126,6 +126,7 @@ export async function POST(req: Request) {
            role = EXCLUDED.role,
            role_other = EXCLUDED.role_other,
            status = 'active',
+           last_activity_at = now(),
            updated_at = now()
          RETURNING id`,
         [

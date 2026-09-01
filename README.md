@@ -42,6 +42,7 @@ DATABASE_SSL=false
 | `npm run db:migrate` | Apply `db/*.sql` in order, once each |
 | `npm run districts:rematch` | Retry failed geocodes (`-- --all` after redistricting) |
 | `npm run legislators:import` | Refresh the legislator roster from OpenStates |
+| `npm run retention:purge` | Anonymize supporters inactive 24+ months (dry run by default, `-- --execute` to write) |
 | `npm test` | Unit tests (consent rules, match guards, unsubscribe tokens) |
 | `npm run preflight` | Launch readiness check — run before sharing the URL |
 

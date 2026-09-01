@@ -171,8 +171,14 @@ export async function matchAddress(address: AddressInput): Promise<DistrictMatch
     format: 'json',
   }
 
+  // Each rung is tried independently. A transient failure on one query (a
+  // Census 5xx, a timeout) must not skip the rungs after it — those exist
+  // specifically to rescue an address the earlier attempt couldn't resolve,
+  // and a single flaky call was silently reporting a resolvable address as a
+  // full match failure.
+
+  // 1. Exactly what was typed. Anything this returns is trusted as-is.
   try {
-    // 1. Exactly what was typed. Anything this returns is trusted as-is.
     const exact = await queryCensus(
       new URLSearchParams({ ...base, street: address.street, zip: address.zip }),
       'exact',
@@ -181,12 +187,16 @@ export async function matchAddress(address: AddressInput): Promise<DistrictMatch
       const { matchedAddress: _ignored, ...match } = exact
       return match
     }
+  } catch {
+    // fall through to the next rung
+  }
 
-    // 2. Same address with the unit designator removed. Census parses
-    //    "1200 Peachtree St NE Apt 4" less reliably than the street alone, and
-    //    a unit never changes which district a building sits in.
-    const stripped = stripUnit(address.street)
-    if (stripped && stripped !== address.street) {
+  // 2. Same address with the unit designator removed. Census parses
+  //    "1200 Peachtree St NE Apt 4" less reliably than the street alone, and
+  //    a unit never changes which district a building sits in.
+  const stripped = stripUnit(address.street)
+  if (stripped && stripped !== address.street) {
+    try {
       const relaxed = await queryCensus(
         new URLSearchParams({ ...base, street: stripped, zip: address.zip }),
         'approximate',
@@ -195,10 +205,14 @@ export async function matchAddress(address: AddressInput): Promise<DistrictMatch
         const { matchedAddress: _ignored, ...match } = relaxed
         return match
       }
+    } catch {
+      // fall through to the next rung
     }
+  }
 
-    // 3. One-line parse, which sometimes handles abbreviations and ordering the
-    //    structured endpoint rejects. Verified before it is believed.
+  // 3. One-line parse, which sometimes handles abbreviations and ordering the
+  //    structured endpoint rejects. Verified before it is believed.
+  try {
     const oneline = await queryCensus(
       new URLSearchParams({
         address: `${address.street}, ${address.city}, ${address.state} ${address.zip}`,
@@ -214,13 +228,14 @@ export async function matchAddress(address: AddressInput): Promise<DistrictMatch
       const { matchedAddress: _ignored, ...match } = oneline
       return match
     }
-
-    // Something came back but could not be trusted — that is a failure, not a
-    // result. Better a blank district than a confidently wrong one.
-    return await fallbackMatch(address)
   } catch {
-    return await fallbackMatch(address)
+    // fall through to the commercial fallback
   }
+
+  // Nothing Census returned could be trusted, or every attempt errored — that
+  // is a failure, not a result. Better a blank district than a confidently
+  // wrong one.
+  return await fallbackMatch(address)
 }
 
 const MAPBOX_URL = 'https://api.mapbox.com/search/geocode/v6/forward'

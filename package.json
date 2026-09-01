@@ -12,6 +12,7 @@
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
     "districts:rematch": "node --env-file-if-exists=.env.local scripts/rematch-districts.mjs",
     "legislators:import": "node --env-file-if-exists=.env.local scripts/import-legislators.mjs",
+    "retention:purge": "node --env-file-if-exists=.env.local scripts/purge-inactive.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "preflight": "node --env-file-if-exists=.env.local scripts/preflight.mjs"
